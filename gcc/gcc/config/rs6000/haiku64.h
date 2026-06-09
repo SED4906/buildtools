@@ -32,6 +32,21 @@ Boston, MA 02111-1307, USA.  */
 #undef CPLUSPLUS_CPP_SPEC
 #undef LINK_GCC_C_SEQUENCE_SPEC
 
+#ifdef IN_LIBGCC2
+#undef TARGET_64BIT
+#ifdef __powerpc64__
+#define TARGET_64BIT 1
+#else
+#define TARGET_64BIT 0
+#endif
+#endif
+
+#undef	TARGET_AIX
+#define	TARGET_AIX TARGET_64BIT
+
+#undef DOT_SYMBOLS
+#define DOT_SYMBOLS 0
+
 #undef TARGET_DEFAULT
 #define TARGET_DEFAULT (MASK_POWERPC64|MASK_64BIT)
 
@@ -48,8 +63,27 @@ Boston, MA 02111-1307, USA.  */
 	builtin_assert ("system=haiku");					\
 	builtin_assert ("cpu=powerpc64");					\
 	builtin_assert ("machine=powerpc64");					\
+	TARGET_OS_SYSV_CPP_BUILTINS(); \
     }									\
   while (0)
+
+/* This is how to declare the size of a function.  */
+#undef  ASM_DECLARE_FUNCTION_SIZE
+#define ASM_DECLARE_FUNCTION_SIZE(FILE, FNAME, DECL)                    \
+do                                                                    \
+    {                                                                   \
+    if (!flag_inhibit_size_directive)                                 \
+        {                                                               \
+        fputs ("\t.size\t", (FILE));                                  \
+        if (TARGET_64BIT && DOT_SYMBOLS)                              \
+            putc ('.', (FILE));                                         \
+        assemble_name ((FILE), (FNAME));                              \
+        fputs (",.-", (FILE));                                        \
+        rs6000_output_function_entry (FILE, FNAME);                   \
+        putc ('\n', (FILE));                                          \
+        }                                                               \
+    }                                                                   \
+while (0)
 
 /* Provide a LINK_SPEC appropriate for Haiku.  Here we provide support
    for the special GCC options -static and -shared, which allow us to
@@ -66,7 +100,7 @@ Boston, MA 02111-1307, USA.  */
 #define SUBTARGET_OVERRIDE_OPTIONS                                    \
  do {                                                                  \
 	rs6000_abi_name = "sysv";                                      \
-	rs6000_current_abi = ABI_ELFv2;                                   \
+	rs6000_current_abi = ABI_AIX;                                   \
 	rs6000_sdata = SDATA_DATA;                                     \
 	rs6000_sdata_name = "data";                                    \
 	/*secure_plt = true;*/                                         \
@@ -75,3 +109,5 @@ Boston, MA 02111-1307, USA.  */
 	haiku_override_options ();                                     \
    }                                                               \
  while (0)
+
+#define POWERPC_FREEBSD
